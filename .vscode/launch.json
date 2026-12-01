@@ -1,0 +1,21 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Run ATM TOC CLI Simulator",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/main.py",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "Serve Visual TOC Simulator",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "http.server",
+            "args": ["5501", "--bind", "127.0.0.1"],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        }
+    ]
+}

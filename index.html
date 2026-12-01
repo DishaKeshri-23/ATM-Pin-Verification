@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ATM PIN Verification — Theory of Computation DFA Simulator</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div>
+        <span class="tag">Theory of Computation • Deterministic Finite Automaton (DFA) + Mealy Machine</span>
+        <h1>ATM PIN Verification Automaton</h1>
+        <p class="subtitle">
+          Formal 5-tuple model <code>M = (Q, &Sigma;, &delta;, q<sub>0</sub>, F)</code> with 33 total states,
+          bounded 3-attempt retry logic, and live state-transition visualization.
+        </p>
+      </div>
+      <div class="pin-config">
+        <label for="secretPinInput">Secret PIN (<code>^[0-9]{4}$</code>):</label>
+        <div class="pin-config-row">
+          <input id="secretPinInput" type="text" maxlength="4" value="1234" />
+          <button id="applyPinBtn" class="btn btn-primary" type="button">Set PIN</button>
+        </div>
+        <span id="pinConfigError" class="error-text"></span>
+      </div>
+    </header>
+
+    <section class="demo-bar">
+      <span class="demo-label">Auto-Run Scenarios:</span>
+      <button type="button" class="chip" id="demoValid">Valid PIN (1st Try)</button>
+      <button type="button" class="chip" id="demoRetry">Wrong then Valid</button>
+      <button type="button" class="chip" id="demoLock">3 Wrong Attempts (Lock)</button>
+      <button type="button" class="chip" id="demoClear">Typing Error + CLEAR</button>
+      <button type="button" class="chip" id="demoOverflow">5-Digit Overflow</button>
+    </section>
+
+    <div class="main-grid">
+      <!-- Left: ATM Keypad Simulator -->
+      <section class="card atm-panel">
+        <div class="panel-head">
+          <h2>ATM Terminal</h2>
+          <button id="resetBtn" class="btn btn-ghost" type="button">Reset Card (q<sub>0</sub>)</button>
+        </div>
+
+        <div class="atm-screen" id="atmScreen">
+          <div class="screen-top">
+            <span id="attemptBadge" class="pill">Attempt 1 / 3</span>
+            <span id="stateBadge" class="pill pill-state">State: A1_q0</span>
+          </div>
+          <div class="screen-msg" id="screenMsg">Insert card ready — Enter 4-digit PIN</div>
+          <div class="pin-dots" id="pinDots">_ _ _ _</div>
+          <div class="mealy-line" id="mealyOutput">Mealy output &lambda;(q, a): Ready</div>
+        </div>
+
+        <div class="keypad">
+          <button type="button" class="key" data-sym="1">1</button>
+          <button type="button" class="key" data-sym="2">2</button>
+          <button type="button" class="key" data-sym="3">3</button>
+          <button type="button" class="key" data-sym="4">4</button>
+          <button type="button" class="key" data-sym="5">5</button>
+          <button type="button" class="key" data-sym="6">6</button>
+          <button type="button" class="key" data-sym="7">7</button>
+          <button type="button" class="key" data-sym="8">8</button>
+          <button type="button" class="key" data-sym="9">9</button>
+          <button type="button" class="key key-clear" data-sym="CLEAR">CLEAR</button>
+          <button type="button" class="key" data-sym="0">0</button>
+          <button type="button" class="key key-enter" data-sym="ENTER">ENTER</button>
+        </div>
+        <button type="button" class="btn btn-cancel" data-sym="CANCEL">CANCEL SESSION</button>
+      </section>
+
+      <!-- Right: Live SVG State Diagram -->
+      <section class="card diagram-panel">
+        <div class="panel-head">
+          <h2>Live DFA State Transition Diagram</h2>
+          <span class="legend">
+            <span class="dot dot-active"></span> Active State
+            <span class="dot dot-accept"></span> Accepting (F)
+            <span class="dot dot-trap"></span> Trap / Reject
+          </span>
+        </div>
+
+        <svg id="dfaSvg" viewBox="0 0 820 390" class="dfa-svg" aria-label="ATM PIN DFA State Diagram">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b" />
+            </marker>
+            <marker id="arrow-active" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+            </marker>
+          </defs>
+
+          <!-- Start arrow -->
+          <line x1="12" y1="85" x2="46" y2="85" class="edge" marker-end="url(#arrow)" />
+          <text x="14" y="75" class="edge-label">start</text>
+
+          <!-- Match path edges q0->q1->q2->q3->q4->ACC -->
+          <line id="edge-q0-q1" x1="104" y1="85" x2="176" y2="85" class="edge" marker-end="url(#arrow)" />
+          <text id="lbl-d0" x="140" y="74" class="edge-label">d1</text>
+
+          <line id="edge-q1-q2" x1="234" y1="85" x2="306" y2="85" class="edge" marker-end="url(#arrow)" />
+          <text id="lbl-d1" x="270" y="74" class="edge-label">d2</text>
+
+          <line id="edge-q2-q3" x1="364" y1="85" x2="436" y2="85" class="edge" marker-end="url(#arrow)" />
+          <text id="lbl-d2" x="400" y="74" class="edge-label">d3</text>
+
+          <line id="edge-q3-q4" x1="494" y1="85" x2="566" y2="85" class="edge" marker-end="url(#arrow)" />
+          <text id="lbl-d3" x="530" y="74" class="edge-label">d4</text>
+
+          <line id="edge-q4-acc" x1="624" y1="85" x2="698" y2="85" class="edge" marker-end="url(#arrow)" />
+          <text x="660" y="74" class="edge-label">ENTER</text>
+
+          <!-- Mismatch diagonal edges q0..q3 -> e1..e4 -->
+          <line id="edge-q0-e1" x1="94" y1="108" x2="186" y2="195" class="edge" marker-end="url(#arrow)" />
+          <text id="lbl-nd0" x="122" y="162" class="edge-label">&ne;d1</text>
+
+          <line id="edge-q1-e2" x1="224" y1="108" x2="316" y2="195" class="edge" marker-end="url(#arrow)" />
+          <text id="lbl-nd1" x="252" y="162" class="edge-label">&ne;d2</text>
+
+          <line id="edge-q2-e3" x1="354" y1="108" x2="446" y2="195" class="edge" marker-end="url(#arrow)" />
+          <text id="lbl-nd2" x="382" y="162" class="edge-label">&ne;d3</text>
+
+          <line id="edge-q3-e4" x1="484" y1="108" x2="576" y2="195" class="edge" marker-end="url(#arrow)" />
+          <text id="lbl-nd3" x="512" y="162" class="edge-label">&ne;d4</text>
+
+          <!-- Mismatch chain e1->e2->e3->e4 -->
+          <line id="edge-e1-e2" x1="234" y1="215" x2="306" y2="215" class="edge" marker-end="url(#arrow)" />
+          <text x="270" y="206" class="edge-label">0-9</text>
+
+          <line id="edge-e2-e3" x1="364" y1="215" x2="436" y2="215" class="edge" marker-end="url(#arrow)" />
+          <text x="400" y="206" class="edge-label">0-9</text>
+
+          <line id="edge-e3-e4" x1="494" y1="215" x2="566" y2="215" class="edge" marker-end="url(#arrow)" />
+          <text x="530" y="206" class="edge-label">0-9</text>
+
+          <!-- Overflow edges q4 / e4 -> q_over -->
+          <path id="edge-q4-over" d="M 595 114 C 655 150, 655 265, 624 300" fill="none" class="edge" marker-end="url(#arrow)" />
+          <line id="edge-e4-over" x1="595" y1="244" x2="595" y2="286" class="edge" marker-end="url(#arrow)" />
+          <text x="612" y="270" class="edge-label">0-9</text>
+
+          <!-- Failure ENTER from mismatch/overflow -> Retry / Lock -->
+          <line id="edge-e4-fail" x1="624" y1="215" x2="698" y2="215" class="edge" marker-end="url(#arrow)" />
+          <text x="660" y="206" class="edge-label">ENTER</text>
+
+          <line id="edge-over-fail" x1="624" y1="315" x2="728" y2="244" class="edge" marker-end="url(#arrow)" />
+          <text x="692" y="294" class="edge-label">ENTER</text>
+
+          <!-- Retry loop back to q0 -->
+          <path id="edge-retry-q0" d="M 735 186 C 695 22, 130 14, 75 56" fill="none" class="edge edge-dashed" marker-end="url(#arrow)" />
+          <text x="400" y="22" class="edge-label">Attempt &lt; 3 &rarr; next attempt (q0)</text>
+
+          <!-- Lock & Cancel -->
+          <line id="edge-fail-lock" x1="735" y1="244" x2="735" y2="296" class="edge" marker-end="url(#arrow)" />
+          <text x="765" y="274" class="edge-label">try=3</text>
+
+          <!-- Nodes: Match row -->
+          <g class="node" data-phase="q0"><circle cx="75" cy="85" r="28" /><text x="75" y="89">q0</text></g>
+          <g class="node" data-phase="q1"><circle cx="205" cy="85" r="28" /><text x="205" y="89">q1</text></g>
+          <g class="node" data-phase="q2"><circle cx="335" cy="85" r="28" /><text x="335" y="89">q2</text></g>
+          <g class="node" data-phase="q3"><circle cx="465" cy="85" r="28" /><text x="465" y="89">q3</text></g>
+          <g class="node" data-phase="q4"><circle cx="595" cy="85" r="28" /><text x="595" y="89">q4</text></g>
+
+          <!-- Accepting state (double circle) -->
+          <g class="node node-accept" data-terminal="ACCESS_GRANTED">
+            <circle cx="735" cy="85" r="34" />
+            <circle cx="735" cy="85" r="28" />
+            <text x="735" y="81">ACC</text>
+            <text x="735" y="96" class="sub">GRANTED</text>
+          </g>
+
+          <!-- Mismatch row -->
+          <g class="node" data-phase="e1"><circle cx="205" cy="215" r="28" /><text x="205" y="219">e1</text></g>
+          <g class="node" data-phase="e2"><circle cx="335" cy="215" r="28" /><text x="335" y="219">e2</text></g>
+          <g class="node" data-phase="e3"><circle cx="465" cy="215" r="28" /><text x="465" y="219">e3</text></g>
+          <g class="node" data-phase="e4"><circle cx="595" cy="215" r="28" /><text x="595" y="219">e4</text></g>
+
+          <!-- Overflow -->
+          <g class="node" data-phase="q_over">
+            <circle cx="595" cy="322" r="28" />
+            <text x="595" y="326">q_over</text>
+          </g>
+
+          <!-- Retry indicator & Terminal Trap states -->
+          <g class="node" data-retry="true">
+            <rect x="698" y="186" width="74" height="56" rx="10" />
+            <text x="735" y="211">RETRY</text>
+            <text x="735" y="227" class="sub">A &lt; 3</text>
+          </g>
+
+          <g class="node node-trap" data-terminal="CARD_LOCKED">
+            <rect x="688" y="298" width="96" height="52" rx="10" />
+            <text x="736" y="321">LOCKED</text>
+            <text x="736" y="337" class="sub">Dead State</text>
+          </g>
+
+          <g class="node node-trap" data-terminal="SESSION_CANCELLED">
+            <rect x="46" y="298" width="118" height="52" rx="10" />
+            <text x="105" y="321">CANCELLED</text>
+            <text x="105" y="337" class="sub">on CANCEL</text>
+          </g>
+        </svg>
+      </section>
+    </div>
+
+    <div class="bottom-grid">
+      <section class="card">
+        <div class="panel-head">
+          <h2>Execution Transition Trace (&delta;)</h2>
+          <span class="muted" id="traceCount">0 steps</span>
+        </div>
+        <div id="traceList" class="trace-list">
+          <p class="muted">Press keypad buttons or run a demo scenario to observe &delta;(q, a) transitions.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="panel-head">
+          <h2>Theory of Computation Reference</h2>
+        </div>
+        <div class="toc-notes">
+          <div class="note-block">
+            <h3>1. Formal 5-Tuple Definition</h3>
+            <ul>
+              <li><strong>Q (States):</strong> 30 active states <code>A{1..3}_{q0..q4, e1..e4, q_over}</code> + 3 terminal states (<code>ACCESS_GRANTED</code>, <code>CARD_LOCKED</code>, <code>SESSION_CANCELLED</code>) = <strong>33 states</strong>.</li>
+              <li><strong>&Sigma; (Alphabet):</strong> <code>{0..9, ENTER, CLEAR, CANCEL}</code> (13 symbols).</li>
+              <li><strong>q<sub>0</sub> (Start State):</strong> <code>A1_q0</code>.</li>
+              <li><strong>F (Accepting States):</strong> <code>{ACCESS_GRANTED}</code>.</li>
+              <li><strong>&delta; (Transition Function):</strong> Total deterministic mapping <code>Q &times; &Sigma; &rarr; Q</code>.</li>
+            </ul>
+          </div>
+          <div class="note-block">
+            <h3>2. Chomsky Hierarchy &amp; Security Property</h3>
+            <p>
+              Because PIN length (<code>4</code>) and retry limit (<code>3</code>) are finite, the accepted session language is
+              <strong>Type-3 (Regular)</strong> and requires no stack (PDA) or tape (TM). Separate mismatch states
+              <code>e1..e4</code> enforce constant-length 4-digit masking so an attacker cannot tell which individual digit failed before pressing <code>ENTER</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="atm_toc.js"></script>
+</body>
+</html>
